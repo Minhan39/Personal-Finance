@@ -2,8 +2,10 @@ import 'package:flutter/material.dart';
 
 import '../../core/theme/module_palette.dart';
 import 'cards.dart';
+import 'cosmic_surface.dart';
 
-/// One income/expense row: icon badge, title, subtitle and signed amount.
+/// One income/expense row: clean squircle icon badge, title, subtitle and
+/// right-aligned tabular amount.
 class TransactionTile extends StatelessWidget {
   const TransactionTile({
     super.key,
@@ -24,7 +26,7 @@ class TransactionTile extends StatelessWidget {
   /// Already formatted, without sign.
   final String amount;
 
-  /// Income (green, "+") versus expense ("−").
+  /// Income (emerald, "+") versus expense (clean primary ink, "−").
   final bool positive;
   final VoidCallback? onTap;
 
@@ -35,10 +37,10 @@ class TransactionTile extends StatelessWidget {
       onTap: onTap,
       borderRadius: BorderRadius.circular(12),
       child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 8),
+        padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 4),
         child: Row(
           children: [
-            IconBadge(icon: icon, tone: tone),
+            IconBadge(icon: icon, tone: tone, size: 40),
             const SizedBox(width: 12),
             Expanded(
               child: Column(
@@ -49,10 +51,11 @@ class TransactionTile extends StatelessWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: theme.textTheme.bodyMedium?.copyWith(
-                      fontWeight: FontWeight.w500,
+                      fontWeight: FontWeight.w600,
                     ),
                   ),
-                  if (subtitle != null && subtitle!.isNotEmpty)
+                  if (subtitle != null && subtitle!.isNotEmpty) ...[
+                    const SizedBox(height: 1),
                     Text(
                       subtitle!,
                       maxLines: 1,
@@ -61,15 +64,19 @@ class TransactionTile extends StatelessWidget {
                         color: theme.colorScheme.onSurfaceVariant,
                       ),
                     ),
+                  ],
                 ],
               ),
             ),
-            const SizedBox(width: 8),
+            const SizedBox(width: 10),
             Text(
               '${positive ? '+' : '−'}$amount',
               style: theme.textTheme.bodyMedium?.copyWith(
-                fontWeight: FontWeight.w600,
-                color: positive ? Colors.green.shade600 : null,
+                fontWeight: FontWeight.w700,
+                fontFeatures: const [FontFeature.tabularFigures()],
+                color: positive
+                    ? CosmicTokens.positive(context)
+                    : theme.colorScheme.onSurface,
               ),
             ),
           ],
@@ -89,11 +96,12 @@ class DayHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return Padding(
-      padding: const EdgeInsets.only(top: 12, bottom: 2),
+      padding: const EdgeInsets.only(top: 12, bottom: 6, left: 2),
       child: Text(
         label,
         style: theme.textTheme.labelMedium?.copyWith(
           color: theme.colorScheme.onSurfaceVariant,
+          fontWeight: FontWeight.w600,
         ),
       ),
     );
@@ -112,26 +120,35 @@ class SwipeDeleteBackground extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 20),
       decoration: BoxDecoration(
         color: scheme.errorContainer,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(14),
       ),
-      child: Icon(Icons.delete_outline, color: scheme.onErrorContainer),
+      child: Icon(Icons.delete_outline_rounded, color: scheme.onErrorContainer),
     );
   }
 }
 
-/// Asks before deleting; resolves to `true` only when confirmed.
+/// Confirms destructive action using a crisp elevated modal dialog.
 Future<bool> confirmDelete(BuildContext context, String message) async {
+  final scheme = Theme.of(context).colorScheme;
+  final isDark = CosmicTokens.isDark(context);
   final confirmed = await showDialog<bool>(
     context: context,
-    builder: (dialogContext) => AlertDialog(
-      title: const Text('Xác nhận xoá'),
+    barrierColor: Colors.black.withValues(alpha: isDark ? 0.65 : 0.42),
+    builder: (dialogContext) => CosmicGlassDialog(
+      icon: Icons.delete_outline_rounded,
+      iconColor: scheme.error,
+      title: 'Xác nhận xoá',
       content: Text(message),
       actions: [
-        TextButton(
+        OutlinedButton(
           onPressed: () => Navigator.pop(dialogContext, false),
           child: const Text('Huỷ'),
         ),
         FilledButton(
+          style: FilledButton.styleFrom(
+            backgroundColor: scheme.error,
+            foregroundColor: Colors.white,
+          ),
           onPressed: () => Navigator.pop(dialogContext, true),
           child: const Text('Xoá'),
         ),

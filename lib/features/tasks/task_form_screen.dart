@@ -4,6 +4,7 @@ import '../../models/task_item.dart';
 import '../../service/task_notification_service.dart';
 import '../../service/task_service.dart';
 import '../../shared/ui/ui.dart';
+import 'widgets/recurring_streak_card.dart';
 
 /// Create or edit a task: title, note, one-time or repeating schedule,
 /// optional end date and reminder.
@@ -27,6 +28,7 @@ class _TaskFormScreenState extends State<TaskFormScreen> {
   late TimeOfDay _time;
   DateTime? _endDate;
   late bool _remind;
+  late bool _linkHealth;
   bool _exactAllowed = true;
   bool _saving = false;
   String? _weekdayError;
@@ -50,6 +52,7 @@ class _TaskFormScreenState extends State<TaskFormScreen> {
         : TimeOfDay.fromDateTime(start);
     _endDate = task?.endDate;
     _remind = task?.remind ?? true;
+    _linkHealth = task?.isHealthLinked ?? false;
     _checkExact();
   }
 
@@ -139,6 +142,8 @@ class _TaskFormScreenState extends State<TaskFormScreen> {
       endDate: _repeat == TaskRepeat.none ? null : _endDate,
       clearEndDate: _repeat == TaskRepeat.none || _endDate == null,
       remind: _remind,
+      linkedModule: _repeat != TaskRepeat.none && _linkHealth ? 'health' : null,
+      clearLinkedModule: _repeat == TaskRepeat.none || !_linkHealth,
       // A rescheduled one-time task is pending again.
       clearCompletedAt: !base.isRecurring && scheduleChanged,
     );
@@ -184,6 +189,7 @@ class _TaskFormScreenState extends State<TaskFormScreen> {
     final inPast = !recurring && _startAt.isBefore(DateTime.now());
 
     return Scaffold(
+      backgroundColor: theme.scaffoldBackgroundColor,
       appBar: AppBar(
         title: Text(_isEditing ? 'Sửa công việc' : 'Công việc mới'),
         actions: [
@@ -196,6 +202,7 @@ class _TaskFormScreenState extends State<TaskFormScreen> {
         ],
       ),
       body: SafeArea(
+        top: false,
         child: Form(
           key: _formKey,
           child: ListView(
@@ -224,6 +231,10 @@ class _TaskFormScreenState extends State<TaskFormScreen> {
                   hintText: 'Hiện trong thông báo nhắc việc',
                 ),
               ),
+              if (_isEditing && widget.task!.isRecurring) ...[
+                const SizedBox(height: 16),
+                _buildStreakOverview(context, widget.task!),
+              ],
               const SizedBox(height: 24),
               const SectionHeader(title: 'Lịch'),
               const SizedBox(height: 8),
@@ -349,6 +360,21 @@ class _TaskFormScreenState extends State<TaskFormScreen> {
                   ],
                 ),
               ),
+              if (recurring) ...[
+                const SizedBox(height: 16),
+                AppCard(
+                  padding: EdgeInsets.zero,
+                  child: SwitchListTile(
+                    secondary: const Icon(Icons.fitness_center_rounded),
+                    title: const Text('Gắn buổi tập Sức khỏe (Notion)'),
+                    subtitle: const Text(
+                      'Tự động cộng +1 stack khi hoàn thành buổi tập từ Notion.',
+                    ),
+                    value: _linkHealth,
+                    onChanged: (value) => setState(() => _linkHealth = value),
+                  ),
+                ),
+              ],
               const SizedBox(height: 32),
               FilledButton(
                 onPressed: _saving ? null : _save,
@@ -363,6 +389,48 @@ class _TaskFormScreenState extends State<TaskFormScreen> {
             ],
           ),
         ),
+      ),
+    );
+  }
+
+  Widget _buildStreakOverview(BuildContext context, TaskItem task) {
+    final streak = task.streakInfo(DateTime.now());
+    final palette = StreakPalette.of(context, streak.current);
+    final theme = Theme.of(context);
+    return AppCard(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      child: Row(
+        children: [
+          StreakBadge(
+            streak: streak.current,
+            atRisk: streak.atRisk,
+            large: true,
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  streak.tierLabel,
+                  style: theme.textTheme.titleSmall?.copyWith(
+                    fontWeight: FontWeight.w600,
+                    color: streak.current > 0 ? palette.onContainer : null,
+                  ),
+                ),
+                Text(
+                  'Mốc tiếp theo: x${streak.nextMilestone}',
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          StatColumn(label: 'Kỷ lục', value: 'x${streak.best}'),
+          const SizedBox(width: 14),
+          StatColumn(label: 'Tổng', value: '${streak.totalDone}'),
+        ],
       ),
     );
   }

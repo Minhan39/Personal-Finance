@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
-/// Drag handle and title shown at the top of the spending bottom sheets.
+import '../../../shared/ui/nordic_christmas_effects.dart';
+
+/// Nordic drag handle and title header shown at the top of bottom sheets.
 class SheetHeader extends StatelessWidget {
   const SheetHeader({super.key, required this.title});
 
@@ -8,22 +10,36 @@ class SheetHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     return Column(
       children: [
         Container(
           width: 40,
           height: 4,
           decoration: BoxDecoration(
-            color: Theme.of(
-              context,
-            ).colorScheme.onSurface.withValues(alpha: 0.3),
-            borderRadius: BorderRadius.circular(2),
+            color: NordicPalette.champagneGold.withValues(alpha: 0.45),
+            borderRadius: BorderRadius.circular(999),
           ),
         ),
-        const SizedBox(height: 16),
-        Text(
-          title,
-          style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+        const SizedBox(height: 14),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Flexible(
+              child: Text(
+                title,
+                textAlign: TextAlign.center,
+                style: theme.textTheme.titleMedium?.copyWith(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+            if (isFestiveEnabled(context)) ...[
+              const SizedBox(width: 6),
+              const FestiveHollyMark(size: 22),
+            ],
+          ],
         ),
       ],
     );

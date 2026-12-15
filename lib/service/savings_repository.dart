@@ -16,15 +16,30 @@ class SavingsRepository {
 
   static const _goldProductName = 'NHẪN TRÒN TRƠN (Vàng Rồng Thăng Long)';
 
-  static Future<SavingsOverview> load({bool withGoldPrice = true}) async {
-    final rows = await SaveService.readSheet() ?? const [];
+  static Future<SavingsOverview> load({
+    bool withGoldPrice = true,
+    bool interactive = false,
+  }) async {
+    final rows =
+        await SaveService.readSheet(interactive: interactive) ?? const [];
     final overview = parse(rows);
     if (!withGoldPrice || !overview.plans.any((plan) => plan.isGold)) {
       return overview;
     }
+    return enrichWithGoldPrice(overview);
+  }
+
+  /// Fetches the live BTMC gold price and applies it to any gold plans in
+  /// [overview], returning [overview] unchanged if the gold API is unavailable.
+  static Future<SavingsOverview> enrichWithGoldPrice(
+    SavingsOverview overview,
+  ) async {
+    if (!overview.plans.any((plan) => plan.isGold)) return overview;
 
     try {
-      final golds = await GoldService.getGolds();
+      final golds = await GoldService.getGolds().timeout(
+        const Duration(seconds: 10),
+      );
       final gold = golds.where((g) => g.name == _goldProductName).firstOrNull;
       return gold == null ? overview : _applyGoldPrice(overview, gold);
     } catch (error) {

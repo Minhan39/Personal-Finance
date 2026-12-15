@@ -12,3 +12,8 @@ class ChangeThemeColor extends ThemeEvent {
   final AppThemeColor color;
   ChangeThemeColor(this.color);
 }
+
+class ToggleFestiveEffects extends ThemeEvent {
+  final bool enabled;
+  ToggleFestiveEffects(this.enabled);
+}

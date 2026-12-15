@@ -25,7 +25,7 @@ class AppAuthService {
   static Future<bool> signInWithGoogle() async {
     final scopes = <String>[
       'email',
-      'https://www.googleapis.com/auth/spreadsheets',
+      'https://www.googleapis.com/auth/spreadsheets.readonly',
     ];
 
     try {

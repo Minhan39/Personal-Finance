@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
-/// Rounded selectable pill; filled with the primary color when selected.
+/// Clean selectable pill: high-contrast solid ink/primary when selected,
+/// crisp white/graphite surface with hairline border when inactive.
 class PillChip extends StatelessWidget {
   const PillChip({
     super.key,
@@ -16,22 +17,36 @@ class PillChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    return Material(
-      color: selected ? scheme.primary : Colors.transparent,
-      shape: StadiumBorder(
-        side: BorderSide(
-          color: selected ? scheme.primary : scheme.outlineVariant,
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final activeBg = isDark ? scheme.primary : const Color(0xFF143628);
+    final activeFg = isDark
+        ? const Color(0xFF102219)
+        : const Color(0xFFFAF7F0);
+
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 180),
+      curve: Curves.easeOutCubic,
+      decoration: BoxDecoration(
+        color: selected ? activeBg : scheme.surfaceContainerLow,
+        borderRadius: BorderRadius.circular(999),
+        border: Border.all(
+          color: selected ? activeBg : scheme.outlineVariant,
+          width: 1,
         ),
       ),
-      child: InkWell(
-        customBorder: const StadiumBorder(),
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
-          child: Text(
-            label,
-            style: Theme.of(context).textTheme.labelLarge?.copyWith(
-              color: selected ? scheme.onPrimary : scheme.onSurface,
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          customBorder: const StadiumBorder(),
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7.5),
+            child: Text(
+              label,
+              style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
+                color: selected ? activeFg : scheme.onSurfaceVariant,
+              ),
             ),
           ),
         ),
@@ -117,26 +132,40 @@ class YearStepper extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final canGoNext = year < DateTime.now().year;
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: [
-        IconButton(
-          onPressed: () => onChanged(year - 1),
-          icon: const Icon(Icons.chevron_left),
-          tooltip: 'Năm trước',
-        ),
-        Text(
-          'Năm $year',
-          style: Theme.of(
-            context,
-          ).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w600),
-        ),
-        IconButton(
-          onPressed: canGoNext ? () => onChanged(year + 1) : null,
-          icon: const Icon(Icons.chevron_right),
-          tooltip: 'Năm sau',
-        ),
-      ],
+    final scheme = Theme.of(context).colorScheme;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+      decoration: BoxDecoration(
+        color: scheme.surfaceContainerLow,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: scheme.outlineVariant),
+      ),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          IconButton(
+            onPressed: () => onChanged(year - 1),
+            icon: const Icon(Icons.chevron_left_rounded),
+            tooltip: 'Năm trước',
+          ),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 10),
+            child: Text(
+              'Năm $year',
+              style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                fontWeight: FontWeight.w700,
+                fontFeatures: const [FontFeature.tabularFigures()],
+              ),
+            ),
+          ),
+          IconButton(
+            onPressed: canGoNext ? () => onChanged(year + 1) : null,
+            icon: const Icon(Icons.chevron_right_rounded),
+            tooltip: 'Năm sau',
+          ),
+        ],
+      ),
     );
   }
 }

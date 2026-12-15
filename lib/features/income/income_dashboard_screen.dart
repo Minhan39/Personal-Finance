@@ -7,6 +7,7 @@ import '../../blocs/income/income_state.dart';
 import '../../models/income_model.dart';
 import '../../shared/helpers/number_helper.dart';
 import '../../shared/ui/ui.dart';
+import 'widgets/add_income_sheet.dart';
 import 'widgets/income_tile.dart';
 
 class IncomeDashboardScreen extends StatefulWidget {
@@ -38,7 +39,7 @@ class _IncomeDashboardScreenState extends State<IncomeDashboardScreen> {
         return ModuleScaffold(
           title: 'Thu nhập',
           floatingActionButton: FloatingActionButton.extended(
-            onPressed: () => Navigator.pushNamed(context, '/income/add'),
+            onPressed: () => AddIncomeSheet.show(context),
             icon: const Icon(Icons.add),
             label: const Text('Thêm thu nhập'),
           ),
@@ -273,8 +274,8 @@ class _IncomeTrend extends StatelessWidget {
   Widget build(BuildContext context) {
     final up = change >= 0;
     final color = up
-        ? Colors.green.shade600
-        : Theme.of(context).colorScheme.error;
+        ? CosmicTokens.positive(context)
+        : CosmicTokens.negative(context);
     return Row(
       children: [
         Icon(

@@ -4,6 +4,7 @@ import '../../../models/expense.dart';
 import '../../../service/month_activity_service.dart';
 import '../../../shared/helpers/number_helper.dart';
 import '../../../shared/ui/ui.dart';
+import '../../income/widgets/add_income_sheet.dart';
 import '../../spending/widgets/expense_category_style.dart';
 
 /// Placeholder shown instead of amounts while they are hidden.
@@ -40,11 +41,7 @@ class ActivityTile extends StatelessWidget {
         amount: amount,
         positive: true,
         onTap: () async {
-          await Navigator.pushNamed(
-            context,
-            '/income/edit/${income.id}',
-            arguments: income,
-          );
+          await AddIncomeSheet.show(context, income: income);
           onChanged?.call();
         },
       );

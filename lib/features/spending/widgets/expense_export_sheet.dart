@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
 
 import '../../../service/expense_export_service.dart';
+import '../../../shared/ui/ui.dart';
 import 'sheet_header.dart';
 
-/// Lets the user pick a month range to export. Pops the chosen range, or
-/// `null` when closed.
+/// Lets the user pick a month range to export inside a frosted Cosmic Glass
+/// bottom sheet.
 class ExpenseExportSheet extends StatefulWidget {
   const ExpenseExportSheet({
     super.key,
@@ -20,10 +21,8 @@ class ExpenseExportSheet extends StatefulWidget {
     required int initialMonth,
     required int initialYear,
   }) {
-    return showModalBottomSheet<DateTimeRange>(
+    return showCosmicBottomSheet<DateTimeRange>(
       context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
       builder: (_) => ExpenseExportSheet(
         initialMonth: initialMonth,
         initialYear: initialYear,
@@ -81,104 +80,85 @@ class _ExpenseExportSheetState extends State<ExpenseExportSheet> {
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
 
-    return SafeArea(
-      child: Container(
-        decoration: BoxDecoration(
-          color: colorScheme.surface,
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
-        ),
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
+    return CosmicGlassSheet(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Center(child: SheetHeader(title: 'Xuất dữ liệu chi tiêu')),
+          const SizedBox(height: 8),
+          Center(
+            child: Text(
+              'Chọn khoảng tháng cần xuất · Tối đa 12 tháng',
+              style: TextStyle(
+                color: colorScheme.onSurfaceVariant,
+                fontSize: 13,
+              ),
+            ),
+          ),
+          const SizedBox(height: 18),
+          _MonthYearPicker(
+            title: 'Từ tháng',
+            selectedMonth: _startMonth,
+            selectedYear: _startYear,
+            years: _years,
+            onMonthChanged: (value) => setState(() {
+              _startMonth = value;
+              _errorText = null;
+            }),
+            onYearChanged: (value) => setState(() {
+              _startYear = value;
+              _errorText = null;
+            }),
+          ),
+          const SizedBox(height: 12),
+          _MonthYearPicker(
+            title: 'Đến tháng',
+            selectedMonth: _endMonth,
+            selectedYear: _endYear,
+            years: _years,
+            onMonthChanged: (value) => setState(() {
+              _endMonth = value;
+              _errorText = null;
+            }),
+            onYearChanged: (value) => setState(() {
+              _endYear = value;
+              _errorText = null;
+            }),
+          ),
+          const SizedBox(height: 12),
+          Text(
+            'Số tháng đã chọn: $_totalMonths',
+            style: TextStyle(
+              fontWeight: FontWeight.w600,
+              color: _totalMonths > ExpenseExportService.maxExportMonths
+                  ? colorScheme.error
+                  : colorScheme.primary,
+            ),
+          ),
+          if (_errorText != null) ...[
+            const SizedBox(height: 8),
+            Text(_errorText!, style: TextStyle(color: colorScheme.error)),
+          ],
+          const SizedBox(height: 20),
+          Row(
             children: [
-              const Center(child: SheetHeader(title: 'Xuất dữ liệu chi tiêu')),
-              const SizedBox(height: 8),
-              Text(
-                'Chọn khoảng tháng cần xuất. Tối đa 12 tháng.',
-                style: TextStyle(
-                  color: colorScheme.onSurface.withValues(alpha: 0.7),
+              Expanded(
+                child: OutlinedButton(
+                  onPressed: () => Navigator.pop(context),
+                  child: const Text('Đóng'),
                 ),
               ),
-              const SizedBox(height: 20),
-              _MonthYearPicker(
-                title: 'Từ tháng',
-                selectedMonth: _startMonth,
-                selectedYear: _startYear,
-                years: _years,
-                onMonthChanged: (value) => setState(() {
-                  _startMonth = value;
-                  _errorText = null;
-                }),
-                onYearChanged: (value) => setState(() {
-                  _startYear = value;
-                  _errorText = null;
-                }),
-              ),
-              const SizedBox(height: 12),
-              _MonthYearPicker(
-                title: 'Đến tháng',
-                selectedMonth: _endMonth,
-                selectedYear: _endYear,
-                years: _years,
-                onMonthChanged: (value) => setState(() {
-                  _endMonth = value;
-                  _errorText = null;
-                }),
-                onYearChanged: (value) => setState(() {
-                  _endYear = value;
-                  _errorText = null;
-                }),
-              ),
-              const SizedBox(height: 12),
-              Text(
-                'Số tháng đã chọn: $_totalMonths',
-                style: TextStyle(
-                  fontWeight: FontWeight.w600,
-                  color: _totalMonths > ExpenseExportService.maxExportMonths
-                      ? Colors.red
-                      : colorScheme.primary,
+              const SizedBox(width: 12),
+              Expanded(
+                child: FilledButton(
+                  onPressed: _submit,
+                  child: const Text('Xuất file'),
                 ),
-              ),
-              if (_errorText != null) ...[
-                const SizedBox(height: 8),
-                Text(_errorText!, style: const TextStyle(color: Colors.red)),
-              ],
-              const SizedBox(height: 20),
-              Row(
-                children: [
-                  Expanded(
-                    child: ElevatedButton(
-                      onPressed: () => Navigator.pop(context),
-                      style: ElevatedButton.styleFrom(
-                        shadowColor: Colors.transparent,
-                        backgroundColor: colorScheme.primary.withValues(
-                          alpha: 0.12,
-                        ),
-                        foregroundColor: colorScheme.primary,
-                        padding: const EdgeInsets.symmetric(vertical: 12),
-                      ),
-                      child: const Text('Đóng'),
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: ElevatedButton(
-                      onPressed: _submit,
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: colorScheme.primary,
-                        foregroundColor: colorScheme.onPrimary,
-                        padding: const EdgeInsets.symmetric(vertical: 12),
-                      ),
-                      child: const Text('Xuất file'),
-                    ),
-                  ),
-                ],
               ),
             ],
           ),
-        ),
+        ],
       ),
     );
   }
@@ -203,12 +183,8 @@ class _MonthYearPicker extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.05),
-        borderRadius: BorderRadius.circular(12),
-      ),
+    return AppCard(
+      padding: const EdgeInsets.all(14),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -219,6 +195,7 @@ class _MonthYearPicker extends StatelessWidget {
               Expanded(
                 child: DropdownButtonFormField<int>(
                   initialValue: selectedMonth,
+                  isExpanded: true,
                   decoration: const InputDecoration(labelText: 'Tháng'),
                   items: List.generate(12, (index) {
                     final month = index + 1;
@@ -236,6 +213,7 @@ class _MonthYearPicker extends StatelessWidget {
               Expanded(
                 child: DropdownButtonFormField<int>(
                   initialValue: selectedYear,
+                  isExpanded: true,
                   decoration: const InputDecoration(labelText: 'Năm'),
                   items: years
                       .map(

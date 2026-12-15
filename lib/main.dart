@@ -94,6 +94,8 @@ class MyApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return BlocBuilder<ThemeBloc, ThemeState>(
+      buildWhen: (previous, current) =>
+          previous.mode != current.mode || previous.color != current.color,
       builder: (context, state) {
         return MaterialApp(
           debugShowCheckedModeBanner: false,
@@ -109,16 +111,36 @@ class MyApp extends StatelessWidget {
           navigatorKey: appNavigatorKey,
           routes: routes,
           onGenerateRoute: onGenerateRoute,
-          home: StreamBuilder<Session?>(
-            stream: AppAuthService.supabaseSessionChanges(),
-            builder: (context, snapshot) {
-              if (snapshot.hasData && snapshot.data != null) {
-                return const HomeScreen();
-              }
-              return const LoginScreen();
-            },
-          ),
+          home: const _AuthGate(),
         );
+      },
+    );
+  }
+}
+
+/// Holds the auth session stream stably across ThemeBloc rebuilds so toggling
+/// dark mode, accent color, or festive effects never resets HomeScreen.
+class _AuthGate extends StatefulWidget {
+  const _AuthGate();
+
+  @override
+  State<_AuthGate> createState() => _AuthGateState();
+}
+
+class _AuthGateState extends State<_AuthGate> {
+  late final Stream<Session?> _sessionStream =
+      AppAuthService.supabaseSessionChanges();
+
+  @override
+  Widget build(BuildContext context) {
+    return StreamBuilder<Session?>(
+      stream: _sessionStream,
+      initialData: AppAuthService.supabaseSession,
+      builder: (context, snapshot) {
+        if (snapshot.hasData && snapshot.data != null) {
+          return const HomeScreen();
+        }
+        return const LoginScreen();
       },
     );
   }

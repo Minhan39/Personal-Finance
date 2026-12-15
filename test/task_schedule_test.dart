@@ -151,4 +151,82 @@ void main() {
     ]);
     expect(planned.map((p) => p.$1).toSet(), hasLength(3));
   });
+
+  group('streakInfo', () {
+    test('one-time task has empty streak', () {
+      final t = task(startAt: DateTime(2026, 11, 9, 8));
+      final info = t.streakInfo(now);
+      expect(info.current, 0);
+      expect(info.best, 0);
+      expect(info.recentSlots, isEmpty);
+    });
+
+    test('daily task keeps active streak atRisk until today is ticked', () {
+      final t = task(
+        repeat: TaskRepeat.daily,
+        startAt: DateTime(2026, 11, 1, 8),
+        doneDays: {'2026-11-06', '2026-11-07', '2026-11-08'},
+      );
+      final beforeTick = t.streakInfo(now);
+      expect(beforeTick.current, 3);
+      expect(beforeTick.best, 3);
+      expect(beforeTick.dueToday, isTrue);
+      expect(beforeTick.doneToday, isFalse);
+      expect(beforeTick.atRisk, isTrue);
+      expect(beforeTick.nextMilestone, 7);
+      expect(beforeTick.recentSlots, hasLength(7));
+
+      final afterTick = t.toggledOn(now, now: now).streakInfo(now);
+      expect(afterTick.current, 4);
+      expect(afterTick.best, 4);
+      expect(afterTick.doneToday, isTrue);
+      expect(afterTick.atRisk, isFalse);
+    });
+
+    test('missing yesterday resets current streak while keeping best', () {
+      final t = task(
+        repeat: TaskRepeat.daily,
+        startAt: DateTime(2026, 11, 1, 8),
+        doneDays: {'2026-11-02', '2026-11-03', '2026-11-04', '2026-11-05'},
+      );
+      final info = t.streakInfo(now);
+      expect(info.current, 0);
+      expect(info.best, 4);
+      expect(info.atRisk, isFalse);
+      expect(info.totalDone, 4);
+    });
+
+    test('weekly task ignores unscheduled days between occurrences', () {
+      // Mon & Thu schedule; checked on Wed 11 Nov 2026 (unscheduled day).
+      final wed = DateTime(2026, 11, 11, 10);
+      final t = task(
+        repeat: TaskRepeat.weekly,
+        weekdays: const [DateTime.monday, DateTime.thursday],
+        startAt: DateTime(2026, 11, 2, 20),
+        doneDays: {'2026-11-02', '2026-11-05', '2026-11-09'},
+      );
+      final info = t.streakInfo(wed);
+      expect(info.current, 3);
+      expect(info.best, 3);
+      expect(info.dueToday, isFalse);
+      expect(info.atRisk, isFalse);
+    });
+
+    test('monthly task on 31st counts consecutive months across short months', () {
+      final t = task(
+        repeat: TaskRepeat.monthly,
+        startAt: DateTime(2026, 1, 31, 9),
+        doneDays: {'2026-01-31', '2026-02-28', '2026-03-31'},
+      );
+      final apr30 = DateTime(2026, 4, 30, 10);
+      final info = t.streakInfo(apr30);
+      expect(info.current, 3);
+      expect(info.dueToday, isTrue);
+      expect(info.atRisk, isTrue);
+
+      final doneApr = t.toggledOn(apr30, now: apr30).streakInfo(apr30);
+      expect(doneApr.current, 4);
+      expect(doneApr.doneToday, isTrue);
+    });
+  });
 }

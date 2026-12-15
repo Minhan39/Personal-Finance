@@ -2,21 +2,21 @@ import 'package:flutter/material.dart';
 
 import '../../../models/expense.dart';
 
-/// Colors and icons for expense categories, indexed in the same order as
-/// [ExpenseCategory.values].
+/// Harmonized Scandinavian Botanical & Warm Candlelight palette for expense
+/// categories, indexed in the same order as [ExpenseCategory.values].
 class ExpenseCategoryStyle {
   ExpenseCategoryStyle._();
 
   static const List<Color> _colors = [
-    Color(0xFF3B82F6),
-    Color(0xFF10B981),
-    Color(0xFFF59E0B),
-    Color(0xFF8B5CF6),
-    Color(0xFFEF4444),
-    Color(0xFFEC4899),
-    Color(0xFF06B6D4),
-    Color(0xFF84CC16),
-    Color(0xFF6B7280),
+    Color(0xFFC4633B), // Food — Warm Terracotta Cinnamon
+    Color(0xFF1F6349), // Bills — Deep Scandinavian Pine
+    Color(0xFFC89A2E), // Shopping — Champagne Ochre Gold
+    Color(0xFF3A6B7C), // Transport — Nordic Fjord Slate
+    Color(0xFFB53B42), // Family — Mulled Holly Berry
+    Color(0xFF8C4A5E), // Social — Spiced Mulled Plum
+    Color(0xFF3E7C71), // Personal — Winter Eucalyptus
+    Color(0xFF6B8548), // Lend — Nordic Olive Moss
+    Color(0xFF8C8273), // Other — Warm Stone Taupe
   ];
 
   static const List<IconData> _icons = [

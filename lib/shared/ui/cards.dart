@@ -2,8 +2,11 @@ import 'package:flutter/material.dart';
 
 import '../../core/theme/app_theme.dart';
 import '../../core/theme/module_palette.dart';
+import 'cosmic_surface.dart';
 
-/// Flat rounded surface used for every content block.
+/// Clean Swiss Fintech surface card: pure white on warm alabaster in light
+/// mode, layered graphite on deep carbon in dark mode, framed by a hairline
+/// 1px border.
 class AppCard extends StatelessWidget {
   const AppCard({
     super.key,
@@ -20,25 +23,45 @@ class AppCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: color ?? Theme.of(context).colorScheme.surfaceContainerLow,
-      borderRadius: BorderRadius.circular(AppRadius.card),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
-        child: Padding(padding: padding, child: child),
+    final scheme = Theme.of(context).colorScheme;
+    final isDark = CosmicTokens.isDark(context);
+
+    return Container(
+      decoration: BoxDecoration(
+        color: color ?? scheme.surfaceContainerLow,
+        borderRadius: BorderRadius.circular(AppRadius.card),
+        border: Border.all(color: scheme.outlineVariant, width: 1),
+        boxShadow: isDark
+            ? null
+            : [
+                BoxShadow(
+                  color: const Color(0xFF0F172A).withValues(alpha: 0.03),
+                  blurRadius: 12,
+                  offset: const Offset(0, 3),
+                ),
+              ],
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(AppRadius.card),
+        child: Material(
+          color: Colors.transparent,
+          child: InkWell(
+            onTap: onTap,
+            child: Padding(padding: padding, child: child),
+          ),
+        ),
       ),
     );
   }
 }
 
-/// Square rounded icon on a soft tinted background.
+/// Crisp softly tinted squircle icon badge with high-contrast semantic icon.
 class IconBadge extends StatelessWidget {
   const IconBadge({
     super.key,
     required this.icon,
     required this.tone,
-    this.size = 40,
+    this.size = 42,
   });
 
   final IconData icon;
@@ -47,19 +70,24 @@ class IconBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = CosmicTokens.isDark(context);
     return Container(
       width: size,
       height: size,
       decoration: BoxDecoration(
-        color: tone.container,
+        color: tone.accent.withValues(alpha: isDark ? 0.18 : 0.11),
         borderRadius: BorderRadius.circular(AppRadius.badge),
       ),
-      child: Icon(icon, size: size * 0.5, color: tone.onContainer),
+      child: Icon(
+        icon,
+        size: size * 0.48,
+        color: isDark ? Color.lerp(tone.accent, Colors.white, 0.28)! : tone.accent,
+      ),
     );
   }
 }
 
-/// Title row above a block, with an optional text action on the right.
+/// Editorial section heading with optional compact action link.
 class SectionHeader extends StatelessWidget {
   const SectionHeader({
     super.key,
@@ -74,14 +102,17 @@ class SectionHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     return Row(
       children: [
         Expanded(
           child: Text(
             title,
-            style: Theme.of(
-              context,
-            ).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w600),
+            style: theme.textTheme.titleSmall?.copyWith(
+              fontWeight: FontWeight.w700,
+              letterSpacing: -0.2,
+              fontSize: 15,
+            ),
           ),
         ),
         if (actionLabel != null)
@@ -89,17 +120,31 @@ class SectionHeader extends StatelessWidget {
             onPressed: onAction,
             style: TextButton.styleFrom(
               visualDensity: VisualDensity.compact,
-              padding: const EdgeInsets.symmetric(horizontal: 8),
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+              shape: const StadiumBorder(),
             ),
-            child: Text(actionLabel!),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  actionLabel!,
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w600,
+                    fontSize: 13,
+                  ),
+                ),
+                const SizedBox(width: 2),
+                const Icon(Icons.chevron_right_rounded, size: 17),
+              ],
+            ),
           ),
       ],
     );
   }
 }
 
-/// Big total at the top of a module: label, value, caption and an optional
-/// chart or stats underneath.
+/// Primary KPI summary card with muted label, oversized bold tabular value,
+/// optional trend caption, and chart/breakdown slot.
 class SummaryCard extends StatelessWidget {
   const SummaryCard({
     super.key,
@@ -120,6 +165,7 @@ class SummaryCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return AppCard(
+      padding: const EdgeInsets.all(18),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -128,22 +174,26 @@ class SummaryCard extends StatelessWidget {
               Expanded(
                 child: Text(
                   label,
-                  style: theme.textTheme.bodySmall?.copyWith(
+                  style: theme.textTheme.labelMedium?.copyWith(
                     color: theme.colorScheme.onSurfaceVariant,
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
               ),
               ?trailing,
             ],
           ),
-          const SizedBox(height: 4),
+          const SizedBox(height: 6),
           Text(
             value,
-            style: theme.textTheme.headlineSmall?.copyWith(
+            style: theme.textTheme.headlineMedium?.copyWith(
               fontWeight: FontWeight.w700,
+              letterSpacing: -0.9,
+              fontSize: 28,
+              fontFeatures: const [FontFeature.tabularFigures()],
             ),
           ),
-          if (caption != null) ...[const SizedBox(height: 4), caption!],
+          if (caption != null) ...[const SizedBox(height: 6), caption!],
           if (child != null) ...[const SizedBox(height: 16), child!],
         ],
       ),
@@ -151,7 +201,7 @@ class SummaryCard extends StatelessWidget {
   }
 }
 
-/// Small label/value pair used inside summary cards.
+/// Compact label/value stat pair.
 class StatColumn extends StatelessWidget {
   const StatColumn({
     super.key,
@@ -172,16 +222,18 @@ class StatColumn extends StatelessWidget {
       children: [
         Text(
           label,
-          style: theme.textTheme.bodySmall?.copyWith(
+          style: theme.textTheme.labelSmall?.copyWith(
             color: theme.colorScheme.onSurfaceVariant,
+            fontWeight: FontWeight.w500,
           ),
         ),
-        const SizedBox(height: 2),
+        const SizedBox(height: 3),
         Text(
           value,
           style: theme.textTheme.titleSmall?.copyWith(
-            fontWeight: FontWeight.w600,
+            fontWeight: FontWeight.w700,
             color: valueColor,
+            fontFeatures: const [FontFeature.tabularFigures()],
           ),
         ),
       ],
@@ -189,36 +241,44 @@ class StatColumn extends StatelessWidget {
   }
 }
 
-/// Up/down comparison line, e.g. "Ít hơn tháng trước 8%".
+/// Up/down comparison badge, e.g. "Ít hơn tháng trước 8%".
 class TrendCaption extends StatelessWidget {
   const TrendCaption({super.key, required this.text, required this.positive});
 
   final String text;
-
-  /// Whether the change is good news (green) or not (red).
   final bool positive;
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final color = positive ? Colors.green.shade600 : scheme.error;
-    return Row(
-      children: [
-        Icon(
-          positive ? Icons.trending_down : Icons.trending_up,
-          size: 16,
-          color: color,
-        ),
-        const SizedBox(width: 4),
-        Flexible(
-          child: Text(
-            text,
-            style: Theme.of(
-              context,
-            ).textTheme.bodySmall?.copyWith(color: color),
+    final color = positive
+        ? CosmicTokens.positive(context)
+        : CosmicTokens.negative(context);
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: CosmicTokens.isDark(context) ? 0.16 : 0.09),
+        borderRadius: BorderRadius.circular(999),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(
+            positive ? Icons.trending_down_rounded : Icons.trending_up_rounded,
+            size: 14,
+            color: color,
           ),
-        ),
-      ],
+          const SizedBox(width: 4),
+          Flexible(
+            child: Text(
+              text,
+              style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                color: color,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -239,24 +299,37 @@ class EmptyState extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 32, horizontal: 16),
+      padding: const EdgeInsets.symmetric(vertical: 34, horizontal: 20),
       child: Column(
         children: [
-          Icon(icon, size: 40, color: theme.colorScheme.outline),
-          const SizedBox(height: 12),
+          Container(
+            width: 56,
+            height: 56,
+            decoration: BoxDecoration(
+              color: scheme.surfaceContainer,
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: scheme.outlineVariant),
+            ),
+            child: Icon(icon, size: 26, color: scheme.onSurfaceVariant),
+          ),
+          const SizedBox(height: 14),
           Text(
             title,
             textAlign: TextAlign.center,
-            style: theme.textTheme.titleSmall,
+            style: theme.textTheme.titleSmall?.copyWith(
+              fontWeight: FontWeight.w700,
+            ),
           ),
           if (message != null) ...[
-            const SizedBox(height: 4),
+            const SizedBox(height: 6),
             Text(
               message!,
               textAlign: TextAlign.center,
               style: theme.textTheme.bodySmall?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
+                color: scheme.onSurfaceVariant,
+                height: 1.4,
               ),
             ),
           ],
