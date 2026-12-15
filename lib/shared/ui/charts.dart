@@ -2,7 +2,11 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
-/// Compact column chart; the bar at [highlightIndex] is drawn in full color.
+import 'nordic_christmas_effects.dart';
+
+/// Warm Nordic editorial column chart: highlighted bar uses a rich subtle
+/// vertical sheen, inactive bars use cohesive muted warm fills, anchored by a
+/// clean hairline baseline.
 class MiniBarChart extends StatelessWidget {
   const MiniBarChart({
     super.key,
@@ -10,29 +14,40 @@ class MiniBarChart extends StatelessWidget {
     required this.color,
     this.highlightIndex,
     this.labels = const [],
-    this.height = 64,
+    this.height = 76,
     this.onBarTap,
   });
 
   final List<double> values;
   final Color color;
   final int? highlightIndex;
-
-  /// Optional labels under the chart, spread evenly (e.g. first/middle/last).
   final List<String> labels;
   final double height;
   final ValueChanged<int>? onBarTap;
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final maxValue = values.fold<double>(0, math.max);
-    final muted = color.withValues(alpha: 0.45);
-    final empty = Theme.of(context).colorScheme.outlineVariant;
+    final muted = color.withValues(alpha: isDark ? 0.34 : 0.28);
+    final empty = isDark ? const Color(0xFF20362B) : const Color(0xFFECE4D5);
+    final highlightTop = Color.lerp(
+      color,
+      NordicPalette.champagneLight,
+      isDark ? 0.24 : 0.18,
+    )!;
 
     return Column(
       children: [
-        SizedBox(
+        Container(
           height: height,
+          padding: const EdgeInsets.only(bottom: 1),
+          decoration: BoxDecoration(
+            border: Border(
+              bottom: BorderSide(color: scheme.outlineVariant, width: 0.9),
+            ),
+          ),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
@@ -42,23 +57,34 @@ class MiniBarChart extends StatelessWidget {
                     behavior: HitTestBehavior.opaque,
                     onTap: onBarTap == null ? null : () => onBarTap!(i),
                     child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 2),
+                      padding: const EdgeInsets.symmetric(horizontal: 2.5),
                       child: Align(
                         alignment: Alignment.bottomCenter,
                         child: FractionallySizedBox(
                           heightFactor: maxValue <= 0 || values[i] <= 0
-                              ? 0.05
-                              : math.max(values[i] / maxValue, 0.05),
-                          child: DecoratedBox(
+                              ? 0.06
+                              : math.max(values[i] / maxValue, 0.09),
+                          child: AnimatedContainer(
+                            duration: const Duration(milliseconds: 280),
+                            curve: Curves.easeOutCubic,
                             decoration: BoxDecoration(
+                              gradient: values[i] > 0 && i == highlightIndex
+                                  ? LinearGradient(
+                                      begin: Alignment.bottomCenter,
+                                      end: Alignment.topCenter,
+                                      colors: [color, highlightTop],
+                                    )
+                                  : null,
                               color: values[i] <= 0
                                   ? empty
                                   : i == highlightIndex
-                                  ? color
+                                  ? null
                                   : muted,
-                              borderRadius: BorderRadius.circular(4),
+                              borderRadius: const BorderRadius.vertical(
+                                top: Radius.circular(6),
+                                bottom: Radius.circular(2),
+                              ),
                             ),
-                            child: const SizedBox.expand(),
                           ),
                         ),
                       ),
@@ -69,7 +95,7 @@ class MiniBarChart extends StatelessWidget {
           ),
         ),
         if (labels.isNotEmpty) ...[
-          const SizedBox(height: 6),
+          const SizedBox(height: 7),
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: labels
@@ -77,7 +103,8 @@ class MiniBarChart extends StatelessWidget {
                   (label) => Text(
                     label,
                     style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      color: scheme.onSurfaceVariant,
+                      fontWeight: FontWeight.w500,
                     ),
                   ),
                 )
@@ -89,7 +116,8 @@ class MiniBarChart extends StatelessWidget {
   }
 }
 
-/// Labelled horizontal progress bar, used for category breakdowns.
+/// Labelled horizontal progress bar matching the warm Nordic linen track and
+/// subtle champagne-tinted sheen of [SpectrumBar].
 class ProgressRow extends StatelessWidget {
   const ProgressRow({
     super.key,
@@ -109,48 +137,96 @@ class ProgressRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final isDark = theme.brightness == Brightness.dark;
+    final trackColor = isDark
+        ? const Color(0xFF20362B)
+        : const Color(0xFFECE4D5);
+    final displayColor = isDark
+        ? Color.lerp(color, NordicPalette.champagneLight, 0.25)!
+        : color;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Row(
           children: [
             if (icon != null) ...[
-              Icon(icon, size: 18, color: color),
-              const SizedBox(width: 8),
+              Container(
+                width: 28,
+                height: 28,
+                decoration: BoxDecoration(
+                  color: displayColor.withValues(alpha: isDark ? 0.20 : 0.12),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Icon(icon, size: 15, color: displayColor),
+              ),
+              const SizedBox(width: 10),
             ],
             Expanded(
               child: Text(
                 label,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: theme.textTheme.bodyMedium,
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  fontWeight: FontWeight.w600,
+                ),
               ),
             ),
             const SizedBox(width: 8),
             Text(
               value,
-              style: theme.textTheme.bodyMedium?.copyWith(
-                fontWeight: FontWeight.w600,
+              style: theme.textTheme.bodySmall?.copyWith(
+                fontWeight: FontWeight.w700,
+                color: scheme.onSurface,
+                fontFeatures: const [FontFeature.tabularFigures()],
               ),
             ),
           ],
         ),
-        const SizedBox(height: 6),
-        ClipRRect(
-          borderRadius: BorderRadius.circular(4),
-          child: LinearProgressIndicator(
-            value: fraction.clamp(0.0, 1.0),
-            minHeight: 6,
-            color: color,
-            backgroundColor: theme.colorScheme.surfaceContainerHighest,
-          ),
+        const SizedBox(height: 7),
+        LayoutBuilder(
+          builder: (context, constraints) {
+            final clamped = fraction.clamp(0.0, 1.0);
+            final fillWidth = constraints.maxWidth * clamped;
+            return Container(
+              height: 6.5,
+              width: constraints.maxWidth,
+              decoration: BoxDecoration(
+                color: trackColor,
+                borderRadius: BorderRadius.circular(999),
+              ),
+              alignment: Alignment.centerLeft,
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 360),
+                curve: Curves.easeOutCubic,
+                height: 6.5,
+                width: clamped > 0
+                    ? fillWidth.clamp(6.5, constraints.maxWidth)
+                    : 0,
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    colors: [
+                      displayColor,
+                      Color.lerp(
+                        displayColor,
+                        NordicPalette.champagneLight,
+                        0.22,
+                      )!,
+                    ],
+                  ),
+                  borderRadius: BorderRadius.circular(999),
+                ),
+              ),
+            );
+          },
         ),
       ],
     );
   }
 }
 
-/// A single bar split into colored segments proportional to their values.
+/// A single bar split into warm Nordic segments proportional to their values.
 class SegmentedBar extends StatelessWidget {
   const SegmentedBar({super.key, required this.segments, this.height = 10});
 
@@ -159,24 +235,34 @@ class SegmentedBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final visible = segments.where((segment) => segment.$1 > 0).toList();
     final total = visible.fold<double>(0, (sum, segment) => sum + segment.$1);
+    final empty = isDark ? const Color(0xFF20362B) : const Color(0xFFECE4D5);
 
     return ClipRRect(
       borderRadius: BorderRadius.circular(height / 2),
       child: SizedBox(
         height: height,
         child: total <= 0
-            ? ColoredBox(
-                color: Theme.of(context).colorScheme.surfaceContainerHighest,
-              )
+            ? ColoredBox(color: empty)
             : Row(
                 children: [
-                  for (final segment in visible)
+                  for (var i = 0; i < visible.length; i++) ...[
+                    if (i > 0) const SizedBox(width: 2.5),
                     Expanded(
-                      flex: math.max(1, (segment.$1 / total * 1000).round()),
-                      child: ColoredBox(color: segment.$2),
+                      flex: math.max(1, (visible[i].$1 / total * 1000).round()),
+                      child: ColoredBox(
+                        color: isDark
+                            ? Color.lerp(
+                                visible[i].$2,
+                                NordicPalette.champagneLight,
+                                0.25,
+                              )!
+                            : visible[i].$2,
+                      ),
                     ),
+                  ],
                 ],
               ),
       ),
@@ -199,18 +285,36 @@ class LegendRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+    final dotColor = isDark
+        ? Color.lerp(color, NordicPalette.champagneLight, 0.25)!
+        : color;
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 4),
+      padding: const EdgeInsets.symmetric(vertical: 5),
       child: Row(
         children: [
           Container(
-            width: 10,
-            height: 10,
-            decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+            width: 9,
+            height: 9,
+            decoration: BoxDecoration(color: dotColor, shape: BoxShape.circle),
           ),
-          const SizedBox(width: 8),
-          Expanded(child: Text(label)),
-          Text(value, style: const TextStyle(fontWeight: FontWeight.w600)),
+          const SizedBox(width: 9),
+          Expanded(
+            child: Text(
+              label,
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
+          ),
+          Text(
+            value,
+            style: theme.textTheme.bodyMedium?.copyWith(
+              fontWeight: FontWeight.w700,
+              fontFeatures: const [FontFeature.tabularFigures()],
+            ),
+          ),
         ],
       ),
     );

@@ -2,9 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
 import '../../models/financial_snapshot.dart';
+import '../../models/income_model.dart';
 import '../../service/financial_ai_snapshot_service.dart';
 import '../../shared/helpers/number_helper.dart';
 import '../../shared/ui/ui.dart';
+import '../spending/widgets/expense_category_style.dart';
 
 /// Income, expense and saving figures for a month range, computed from the
 /// user's own data.
@@ -148,13 +150,14 @@ class _FinancialAiReportScreenState extends State<FinancialAiReportScreen> {
             child: StatColumn(
               label: 'Thu nhập',
               value: NumberHelper.formatCompact(snapshot.totalIncome),
-              valueColor: Colors.green.shade600,
+              valueColor: CosmicTokens.positive(context),
             ),
           ),
           Expanded(
             child: StatColumn(
               label: 'Chi tiêu',
               value: NumberHelper.formatCompact(snapshot.totalExpense),
+              valueColor: CosmicTokens.negative(context),
             ),
           ),
           Expanded(
@@ -162,6 +165,7 @@ class _FinancialAiReportScreenState extends State<FinancialAiReportScreen> {
               label: 'Quỹ đủ chi',
               value:
                   '${snapshot.savingsCoverageMonths.toStringAsFixed(1)} tháng',
+              valueColor: NordicPalette.champagneDeep,
             ),
           ),
         ],
@@ -184,6 +188,7 @@ class _FinancialAiReportScreenState extends State<FinancialAiReportScreen> {
       breakdownTitle: 'Theo nguồn',
       breakdown: incomes.typeTotals,
       total: incomes.totalAmount,
+      itemColor: (item) => IncomeType.fromValue(item.key).color,
     );
   }
 
@@ -202,6 +207,8 @@ class _FinancialAiReportScreenState extends State<FinancialAiReportScreen> {
       breakdownTitle: 'Theo danh mục',
       breakdown: expenses.categoryTotals,
       total: expenses.totalAmount,
+      itemColor: (item) =>
+          ExpenseCategoryStyle.colorAt(ExpenseCategoryStyle.indexOf(item.key)),
     );
   }
 
@@ -236,7 +243,7 @@ class _FinancialAiReportScreenState extends State<FinancialAiReportScreen> {
                 child: StatColumn(
                   label: 'Tổng lãi',
                   value: NumberHelper.formatCompact(savings.totalProfit),
-                  valueColor: Colors.green.shade600,
+                  valueColor: CosmicTokens.positive(context),
                 ),
               ),
             ],
@@ -294,6 +301,7 @@ class _ReportSection extends StatelessWidget {
     required this.breakdownTitle,
     required this.breakdown,
     required this.total,
+    this.itemColor,
   });
 
   final String title;
@@ -304,6 +312,7 @@ class _ReportSection extends StatelessWidget {
   final String breakdownTitle;
   final List<NamedAmount> breakdown;
   final double total;
+  final Color Function(NamedAmount item)? itemColor;
 
   @override
   Widget build(BuildContext context) {
@@ -356,7 +365,7 @@ class _ReportSection extends StatelessWidget {
                     '${NumberHelper.formatCompact(item.amount)} · '
                     '${(total <= 0 ? 0 : item.amount / total * 100).toStringAsFixed(0)}%',
                 fraction: total <= 0 ? 0 : item.amount / total,
-                color: tone.accent,
+                color: itemColor?.call(item) ?? tone.accent,
               ),
               const SizedBox(height: 10),
             ],

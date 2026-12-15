@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../models/income_model.dart';
 import '../../../shared/helpers/number_helper.dart';
 import '../../../shared/ui/ui.dart';
+import 'add_income_sheet.dart';
 
 /// Income row; tapping it opens the edit form.
 class IncomeTile extends StatelessWidget {
@@ -22,11 +23,7 @@ class IncomeTile extends StatelessWidget {
       subtitle: income.note.isEmpty ? time : '${income.type.label} · $time',
       amount: NumberHelper.formatCurrency(income.amount),
       positive: true,
-      onTap: () => Navigator.pushNamed(
-        context,
-        '/income/edit/${income.id}',
-        arguments: income,
-      ),
+      onTap: () => AddIncomeSheet.show(context, income: income),
     );
   }
 }

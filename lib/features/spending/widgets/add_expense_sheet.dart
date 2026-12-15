@@ -5,17 +5,16 @@ import '../../../blocs/expense/expense_bloc.dart';
 import '../../../blocs/expense/expense_event.dart';
 import '../../../blocs/expense/expense_state.dart';
 import '../../../models/expense.dart';
+import '../../../shared/ui/ui.dart';
 import 'sheet_header.dart';
 
-/// Form for adding an expense. Closes itself once the bloc reports success.
+/// Form for adding an expense in a frosted Cosmic Glass sheet.
 class AddExpenseSheet extends StatefulWidget {
   const AddExpenseSheet({super.key});
 
   static Future<void> show(BuildContext context) {
-    return showModalBottomSheet<void>(
+    return showCosmicBottomSheet<void>(
       context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
       builder: (_) => const AddExpenseSheet(),
     );
   }
@@ -95,30 +94,27 @@ class _AddExpenseSheetState extends State<AddExpenseSheet> {
       padding: EdgeInsets.only(
         bottom: MediaQuery.of(context).viewInsets.bottom,
       ),
-      child: Container(
-        decoration: BoxDecoration(
-          color: colorScheme.surface,
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
-        ),
-        child: SafeArea(
-          child: Form(
-            key: _formKey,
-            child: SingleChildScrollView(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const Padding(
-                    padding: EdgeInsets.all(16),
-                    child: SheetHeader(title: 'Thêm chi tiêu mới'),
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-                    child: Column(
+      child: CosmicGlassSheet(
+        padding: EdgeInsets.zero,
+        child: Form(
+          key: _formKey,
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Padding(
+                  padding: EdgeInsets.fromLTRB(20, 14, 20, 16),
+                  child: SheetHeader(title: 'Thêm chi tiêu mới'),
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+                  child: Column(
                       mainAxisSize: MainAxisSize.min,
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         DropdownButtonFormField<String>(
                           initialValue: _selectedCategory,
+                          isExpanded: true,
                           decoration: InputDecoration(labelText: 'Danh mục'),
                           items: ExpenseCategory.values
                               .map(
@@ -203,21 +199,12 @@ class _AddExpenseSheetState extends State<AddExpenseSheet> {
                         Row(
                           children: [
                             Expanded(
-                              child: ElevatedButton(
+                              child: OutlinedButton(
                                 onPressed: () => Navigator.pop(context),
-                                style: ElevatedButton.styleFrom(
-                                  shadowColor: Colors.transparent,
-                                  backgroundColor: colorScheme.primary
-                                      .withValues(alpha: 0.2),
-                                  foregroundColor: colorScheme.primary,
-                                  padding: const EdgeInsets.symmetric(
-                                    vertical: 12,
-                                  ),
-                                ),
                                 child: const Text('Hủy'),
                               ),
                             ),
-                            const SizedBox(width: 16),
+                            const SizedBox(width: 12),
                             Expanded(
                               child: BlocConsumer<ExpenseBloc, ExpenseState>(
                                 listener: (context, state) {
@@ -229,25 +216,15 @@ class _AddExpenseSheetState extends State<AddExpenseSheet> {
                                   final isLoading =
                                       state is ExpenseLoading ||
                                       state is ExpenseLoadingData;
-                                  return ElevatedButton(
+                                  return FilledButton(
                                     onPressed: isLoading ? null : _submit,
-                                    style: ElevatedButton.styleFrom(
-                                      backgroundColor: colorScheme.primary,
-                                      foregroundColor: colorScheme.onPrimary,
-                                      padding: const EdgeInsets.symmetric(
-                                        vertical: 12,
-                                      ),
-                                    ),
                                     child: isLoading
-                                        ? SizedBox(
+                                        ? const SizedBox(
                                             height: 20,
                                             width: 20,
                                             child: CircularProgressIndicator(
                                               strokeWidth: 2,
-                                              valueColor:
-                                                  AlwaysStoppedAnimation<Color>(
-                                                    colorScheme.onPrimary,
-                                                  ),
+                                              color: Colors.white,
                                             ),
                                           )
                                         : const Text('Lưu'),
@@ -265,7 +242,6 @@ class _AddExpenseSheetState extends State<AddExpenseSheet> {
             ),
           ),
         ),
-      ),
-    );
+      );
   }
 }

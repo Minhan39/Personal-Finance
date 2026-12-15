@@ -1,20 +1,20 @@
 import 'package:flutter/material.dart';
 
-/// Each feature module has its own identity color, used for its icon on the
-/// home screen and for its accents, while buttons keep the user's theme color.
+/// Each feature module has its own Nordic Pine & Warm Candlelight identity
+/// color so charts, badges, and report breakdowns stay visually cohesive.
 enum AppModule {
-  savings(Color(0xFF0F9D77)),
-  spending(Color(0xFFD85A30)),
-  income(Color(0xFF6C5CE7)),
-  report(Color(0xFFBA7517)),
-  tasks(Color(0xFF2F6FDE));
+  savings(Color(0xFFC89B2B)), // Brushed Champagne Gold
+  spending(Color(0xFFB93838)), // Mulled Holly Berry
+  income(Color(0xFF1B6B4A)), // Deep Scandinavian Pine Sage
+  report(Color(0xFFC48B28)), // Warm Candlelight Amber
+  tasks(Color(0xFF285E4B)); // Forest Spruce
 
   const AppModule(this.seed);
 
   final Color seed;
 }
 
-/// Light/dark-aware tones derived from a module's seed color.
+/// Light/dark-aware tones derived directly from our curated Nordic colors.
 class ModuleTone {
   const ModuleTone({
     required this.accent,
@@ -36,14 +36,16 @@ class ModuleTone {
   static ModuleTone of(BuildContext context, AppModule module) {
     final brightness = Theme.of(context).brightness;
     return _cache.putIfAbsent((module, brightness), () {
-      final scheme = ColorScheme.fromSeed(
-        seedColor: module.seed,
-        brightness: brightness,
-      );
+      final dark = brightness == Brightness.dark;
+      final accent = dark
+          ? Color.lerp(module.seed, const Color(0xFFF5E6C4), 0.34)!
+          : module.seed;
       return ModuleTone(
-        accent: scheme.primary,
-        container: scheme.primaryContainer,
-        onContainer: scheme.onPrimaryContainer,
+        accent: accent,
+        container: accent.withValues(alpha: dark ? 0.22 : 0.12),
+        onContainer: dark
+            ? Color.lerp(accent, Colors.white, 0.30)!
+            : Color.lerp(module.seed, Colors.black, 0.20)!,
       );
     });
   }
@@ -51,12 +53,15 @@ class ModuleTone {
   /// Tones for an arbitrary color (expense category, income type...).
   static ModuleTone fromColor(BuildContext context, Color color) {
     final dark = Theme.of(context).brightness == Brightness.dark;
+    final accent = dark
+        ? Color.lerp(color, const Color(0xFFF5E6C4), 0.30)!
+        : color;
     return ModuleTone(
-      accent: color,
-      container: color.withValues(alpha: dark ? 0.28 : 0.14),
+      accent: accent,
+      container: accent.withValues(alpha: dark ? 0.22 : 0.12),
       onContainer: dark
-          ? Color.lerp(color, Colors.white, 0.45)!
-          : Color.lerp(color, Colors.black, 0.35)!,
+          ? Color.lerp(accent, Colors.white, 0.35)!
+          : Color.lerp(color, Colors.black, 0.25)!,
     );
   }
 }

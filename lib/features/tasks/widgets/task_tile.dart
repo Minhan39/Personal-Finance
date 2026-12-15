@@ -2,8 +2,9 @@ import 'package:flutter/material.dart';
 
 import '../../../models/task_item.dart';
 import '../../../shared/ui/ui.dart';
+import 'recurring_streak_card.dart';
 
-/// One task row: round checkbox, title, schedule and reminder bell.
+/// One task row: round checkbox, title, schedule, streak badge and reminder bell.
 class TaskTile extends StatelessWidget {
   const TaskTile({
     super.key,
@@ -12,6 +13,7 @@ class TaskTile extends StatelessWidget {
     required this.subtitle,
     required this.onToggle,
     this.overdue = false,
+    this.streak,
     this.onTap,
   });
 
@@ -20,6 +22,7 @@ class TaskTile extends StatelessWidget {
   final String subtitle;
   final VoidCallback onToggle;
   final bool overdue;
+  final TaskStreak? streak;
   final VoidCallback? onTap;
 
   @override
@@ -27,6 +30,8 @@ class TaskTile extends StatelessWidget {
     final theme = Theme.of(context);
     final tone = ModuleTone.of(context, AppModule.tasks);
     final muted = theme.colorScheme.onSurfaceVariant;
+    final effectiveStreak =
+        streak ?? (task.isRecurring ? task.streakInfo(DateTime.now()) : null);
 
     return InkWell(
       onTap: onTap,
@@ -83,9 +88,17 @@ class TaskTile extends StatelessWidget {
                 ],
               ),
             ),
+            if (effectiveStreak != null)
+              Padding(
+                padding: const EdgeInsets.only(left: 8),
+                child: StreakBadge(
+                  streak: effectiveStreak.current,
+                  atRisk: effectiveStreak.atRisk,
+                ),
+              ),
             if (task.remind)
               Padding(
-                padding: const EdgeInsets.only(left: 8, right: 4),
+                padding: const EdgeInsets.only(left: 6, right: 4),
                 child: Icon(
                   Icons.notifications_active_outlined,
                   size: 18,

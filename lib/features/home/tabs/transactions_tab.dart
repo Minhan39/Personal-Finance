@@ -5,7 +5,7 @@ import '../../../shared/helpers/number_helper.dart';
 import '../../../shared/ui/ui.dart';
 import '../widgets/activity_tile.dart';
 
-/// All incomes and expenses of a month in one timeline.
+/// All incomes and expenses of a month in one clean card-grouped timeline.
 class TransactionsTab extends StatefulWidget {
   const TransactionsTab({super.key, required this.refreshTick});
 
@@ -91,28 +91,75 @@ class _TransactionsTabState extends State<TransactionsTab> {
 
   Widget _buildTotals(BuildContext context, MonthActivity activity) {
     final scheme = Theme.of(context).colorScheme;
+    final theme = Theme.of(context);
+
+    Widget statTile(String label, String value, Color accent, IconData icon) {
+      return Expanded(
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
+          decoration: BoxDecoration(
+            color: accent.withValues(alpha: 0.10),
+            borderRadius: BorderRadius.circular(16),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Icon(icon, size: 13, color: accent),
+                  const SizedBox(width: 4),
+                  Flexible(
+                    child: Text(
+                      label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 5),
+              Text(
+                value,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: theme.textTheme.titleSmall?.copyWith(
+                  fontWeight: FontWeight.w800,
+                  color: accent,
+                  fontFeatures: const [FontFeature.tabularFigures()],
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
     return AppCard(
+      padding: const EdgeInsets.all(12),
       child: Row(
         children: [
-          Expanded(
-            child: StatColumn(
-              label: 'Thu',
-              value: '+${NumberHelper.formatCompact(activity.totalIncome)}',
-              valueColor: Colors.green.shade600,
-            ),
+          statTile(
+            'Thu',
+            '+${NumberHelper.formatCompact(activity.totalIncome)}',
+            CosmicTokens.positive(context),
+            Icons.south_west_rounded,
           ),
-          Expanded(
-            child: StatColumn(
-              label: 'Chi',
-              value: '−${NumberHelper.formatCompact(activity.totalExpense)}',
-            ),
+          const SizedBox(width: 8),
+          statTile(
+            'Chi',
+            '−${NumberHelper.formatCompact(activity.totalExpense)}',
+            CosmicTokens.negative(context),
+            Icons.north_east_rounded,
           ),
-          Expanded(
-            child: StatColumn(
-              label: 'Chênh lệch',
-              value: NumberHelper.formatCompact(activity.net),
-              valueColor: activity.net < 0 ? scheme.error : null,
-            ),
+          const SizedBox(width: 8),
+          statTile(
+            'Ròng',
+            NumberHelper.formatCompact(activity.net),
+            activity.net < 0 ? scheme.error : scheme.primary,
+            Icons.balance_rounded,
           ),
         ],
       ),
@@ -122,9 +169,11 @@ class _TransactionsTabState extends State<TransactionsTab> {
   Widget _buildTimeline(BuildContext context, MonthActivity activity) {
     final groups = groupByDay(activity.items, (item) => item.date);
     if (groups.isEmpty) {
-      return const EmptyState(
-        icon: Icons.receipt_long_outlined,
-        title: 'Không có giao dịch trong tháng này',
+      return const AppCard(
+        child: EmptyState(
+          icon: Icons.receipt_long_outlined,
+          title: 'Không có giao dịch trong tháng này',
+        ),
       );
     }
 
@@ -133,8 +182,22 @@ class _TransactionsTabState extends State<TransactionsTab> {
       children: [
         for (final (day, items) in groups) ...[
           DayHeader(dayLabel(day)),
-          for (final item in items)
-            ActivityTile(item: item, amountsVisible: true, onChanged: _load),
+          AppCard(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+            child: Column(
+              children: [
+                for (var i = 0; i < items.length; i++) ...[
+                  if (i > 0) const Divider(indent: 56),
+                  ActivityTile(
+                    item: items[i],
+                    amountsVisible: true,
+                    onChanged: _load,
+                  ),
+                ],
+              ],
+            ),
+          ),
+          const SizedBox(height: 6),
         ],
       ],
     );

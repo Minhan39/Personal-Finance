@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../models/task_item.dart';
 import '../../service/task_service.dart';
@@ -98,13 +99,41 @@ List<AgendaEntry> buildAgenda(List<TaskItem> tasks, DateTime now) {
   return entries;
 }
 
+const _celebratedMilestones = {3, 7, 14, 30, 60, 100, 180, 365};
+
 /// Ticks the entry's occurrence on or off and saves the task.
 Future<void> toggleAgendaEntry(BuildContext context, AgendaEntry entry) async {
   final messenger = ScaffoldMessenger.of(context);
+  final now = DateTime.now();
+  final beforeStreak = entry.task.isRecurring
+      ? entry.task.streakInfo(now).current
+      : 0;
+  final updated = entry.task.toggledOn(entry.when, now: now);
+
   try {
-    await TaskService.save(
-      entry.task.toggledOn(entry.when, now: DateTime.now()),
-    );
+    await TaskService.save(updated);
+    if (!updated.isRecurring) return;
+
+    final afterStreak = updated.streakInfo(now).current;
+    if (!entry.checked && afterStreak > beforeStreak) {
+      HapticFeedback.mediumImpact();
+      final hitMilestone = _celebratedMilestones.contains(afterStreak);
+      messenger
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(
+            behavior: SnackBarBehavior.floating,
+            duration: const Duration(seconds: 2),
+            content: Text(
+              hitMilestone
+                  ? '🎉 Đạt mốc chuỗi x$afterStreak · "${updated.title}"!'
+                  : '🔥 Tích stack x$afterStreak · "${updated.title}"!',
+            ),
+          ),
+        );
+    } else {
+      HapticFeedback.selectionClick();
+    }
   } catch (error) {
     messenger.showSnackBar(
       const SnackBar(content: Text('Không cập nhật được công việc.')),

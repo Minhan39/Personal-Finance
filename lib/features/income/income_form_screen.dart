@@ -46,10 +46,12 @@ class _IncomeFormScreenState extends State<IncomeFormScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       appBar: AppBar(
         title: Text(_isEditing ? 'Chỉnh sửa thu nhập' : 'Thêm thu nhập'),
       ),
       body: SafeArea(
+        top: false,
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(16),
           child: Form(

@@ -155,11 +155,11 @@ enum IncomeType {
   Color get color {
     switch (this) {
       case IncomeType.salary:
-        return Colors.blue;
+        return const Color(0xFF1B6B4A); // Deep Scandinavian Pine Sage
       case IncomeType.trading:
-        return Colors.green;
+        return const Color(0xFFC89B2B); // Champagne Gold
       case IncomeType.teaching:
-        return Colors.orange;
+        return const Color(0xFFC4633B); // Warm Terracotta Cinnamon
     }
   }
 
